@@ -47,11 +47,20 @@ Each run makes a new timestamp and nonce, so you can run the same command again.
 
 ## The order of the work
 
-1. **Categories.** Get the categories and choose the ids that fit the software. An app needs at least one.
-2. **Create the app.** Give it a title, a description and its categories, a suggested install directory (`installDir`, see below), and the minimum core version if the app needs one (`minCore`, see below). Leave `visibility` as `listed` unless the user asks otherwise. Set it to `unlisted` for an app that is a part of a larger app: the catalogue lists and other users' searches leave it out, but the dependency picker, downloads and dependencies still find it. `secret` also keeps it out of other publishers' dependency picker, except by its exact id or alias. Keep the app id the answer gives you. If the app already exists, list the user's apps and use its id. A change to an existing app sends all its fields again: a field left out is made empty.
-3. **Upload a release.** Upload the zip with its version, and a changelog written for the Next (see below). The app becomes public when it has a release.
+1. **Categories.** Get the categories and choose the ids that fit the software. An app needs at least one. A category with a `parent` is a sub-category of the category with that id. Choose only the sub-category: the lists of its parent show the app too, and with both the CMS stores only the sub-category.
+2. **Create the app.** Give it a title, a description and its categories, a suggested install directory (`installDir`, see below), and the minimum core version if the app needs one (`minCore`, see below). Leave `visibility` as `listed` unless the user asks otherwise. Set it to `unlisted` for an app that is a part of a larger app: the catalogue lists and other users' searches leave it out, but the dependency picker, downloads and dependencies still find it. `secret` also keeps it out of other publishers' dependency picker, except by its exact id or alias. Give it `tags` if the user wants people to find it by them (see below). Keep the app id the answer gives you. If the app already exists, list the user's apps and use its id. A change to an existing app sends all its fields again: a field left out is made empty, except `tags`, which stay as they are.
+3. **Upload a release.** Upload the zip with its version, and a changelog written for the Next (see below). The upload date is the release date, unless you give another in `releaseDate` (see below). The app becomes public when it has a release that is out.
 4. **Add screenshots.** Slot 1 is the main screenshot. Add more in the other slots if the user has them. An image may have at most 4 megapixels, width times height (`screenshot.tooManyPixels`); the Next shows 320×256 at most, so scale a larger image down first.
 5. **Save apps.** If the user asks, save apps to their list, or remove them from it.
+
+## The tags
+
+`tags` is one text with the app's tags, for example `rts 2-player`. Search finds the app by them. Put spaces, commas, line breaks or `#` between tags. The CMS stores each tag once, in lowercase and with its `#`: `RTS, 2-Player` is stored as `#rts #2-player`. It refuses tags that break any of these rules:
+
+- Only letters, digits and hyphens in a tag (`tags.invalidCharacters`).
+- Up to 256 characters, in the stored form (`tags.length`).
+
+A change to an existing app keeps its tags when `tags` is left out. An empty `tags` removes them.
 
 ## The suggested install directory
 
@@ -74,6 +83,19 @@ The CMS stores it in one form: `\` becomes `/`, it starts with `/`, repeated sla
 - Major and minor from 0 to 15, and sub from 0 to 255 (`minCore.range`).
 
 `GET /api/apps/{id}` returns it in the same form, or `null`. A change to an existing app sends `minCore` again with the other fields: a field left out removes the minimum.
+
+## The release date
+
+`releaseDate` is in UTC: a day, `2026-10-02`, which is 00:00, or a day and time, `2026-10-02T18:00:00Z`. The CMS refuses any other form (`releaseDate.invalid`). Leave it out, or empty, for a release that comes out now. While another release of the app waits for a later date, the CMS refuses this one (`release.waiting`): give it the same date or a later one, or delete the one that waits.
+
+- For an old version, give its original release date.
+- For a release that comes out later, give a future date. Until then only the user and the admins see it, and everybody else gets the release before it. An app with no other release stays out of the catalogue. The zip is in public storage from the upload, so a person who guesses its name can download it.
+
+Ask the user for the time zone if they name a time without one, and convert it to UTC.
+
+Until a release is out, `PUT /api/apps/{id}/releases/{serial}/date` with `{"releaseDate": "..."}` moves its date, and an empty text there puts it out now.
+
+The answers give `releaseDate` as the day and `releasedAt` with the time, both in UTC.
 
 ## The changelog
 
